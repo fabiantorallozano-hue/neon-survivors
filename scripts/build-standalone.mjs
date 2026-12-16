@@ -1,6 +1,12 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const paths=['services/engine.js','services/profile.js','services/renderer.js','components/arena.js'];
 const code=paths.map(p=>readFileSync('src/features/survival/'+p,'utf8').replace(/^import .*?;\r?\n/gm,'').replace(/^export /gm,'')).join('\n');
+const bundle='(()=>{\n'+code+'\nmountSurvival(document.getElementById("root"));\n})();\n';
+const css=readFileSync('src/features/survival/survival.css','utf8');
+const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,12);
 mkdirSync('standalone',{recursive:true});
-writeFileSync('standalone/survivor.bundle.js','(()=>{\n'+code+'\nmountSurvival(document.getElementById("root"));\n})();\n');
-writeFileSync('standalone/survivor.css',readFileSync('src/features/survival/survival.css'));
+writeFileSync('standalone/survivor.bundle.js',bundle);
+writeFileSync('standalone/survivor.css',css);
+writeFileSync('standalone/index.html','<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta name="theme-color" content="#090e19"><title>NEON SURVIVORS</title><link rel="stylesheet" href="survivor.css?v='+hash(css)+'"><style>body{margin:0;background:#090e19}</style></head><body><div id="root"></div><script src="survivor.bundle.js?v='+hash(bundle)+'"></script></body></html>\n');
+console.log('Bundle version: '+hash(bundle)+' / CSS: '+hash(css));

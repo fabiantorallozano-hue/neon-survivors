@@ -1,3 +1,4 @@
+export const GAME_VERSION='0.8.1';
 export const skills = [
  {id:'power',name:'Pulso de plasma',icon:'✦',desc:'+35% de daño del disparo',max:5},
  {id:'rapid',name:'Sobrecarga',icon:'ϟ',desc:'Dispara un 22% más rápido',max:5},

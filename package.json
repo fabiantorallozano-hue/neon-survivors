@@ -1,6 +1,6 @@
 {
-  "name": "neon-forge",
-  "version": "0.2.0",
+  "name": "neon-survivors",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.2",

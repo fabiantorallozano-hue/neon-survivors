@@ -1,4 +1,4 @@
-import { skillLevel } from './engine.js';
+import { skillLevel, stageInfo } from './engine.js';
 const TAU=Math.PI*2;
 const camera=new WeakMap();
 function circle(c,x,y,r,fill,stroke,width=1){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -79,7 +79,7 @@ function drawThemeTile(c,ix,iy,theme,chapter){
  }
 }
 function legs(c,phase,coat,boot){for(const sign of [-1,1]){const k=Math.sin(phase+sign*Math.PI/2)*4;rect(c,sign*6-4,9+k,8,12,3,coat,'#253744',1.8);rect(c,sign*6-5,17+k,10,6,2,boot,'#253744',1.5);}}
-function hero(c,s){const theme=s.theme||0,gear=[["#395b83","#7ec2ce","#dbe5e1","#89e5e9"],["#8b6849","#e6be72","#d8b27e","#f4da8c"],["#537b79","#a7dcbf","#e0e9dd","#98ffd4"],["#59774c","#a7bd73","#b6c4a0","#e0f0a1"],["#66577f","#d0adeb","#a9a2c0","#eccbff"],["#ad8050","#ebc583","#e1cc9f","#fce2a4"],["#638da5","#b4e5ef","#e7f2ef","#9aefff"],["#625183","#ceabf2","#aaa4c8","#e7b5ff"]][theme],phase=s.elapsed*12,walking=s.walking?phase:0,face=s.face||1;c.save();c.translate(s.x,s.y);oval(c,0,14,18,8,'#2d3e4655');c.scale(face,1);const bob=s.walking?Math.sin(phase*2)*1.3:0;c.translate(0,bob);legs(c,walking,'#45576b','#344154');
+function hero(c,s){const theme=stageInfo(s.stage).theme,gear=[["#395b83","#7ec2ce","#dbe5e1","#89e5e9"],["#8b6849","#e6be72","#d8b27e","#f4da8c"],["#537b79","#a7dcbf","#e0e9dd","#98ffd4"],["#59774c","#a7bd73","#b6c4a0","#e0f0a1"],["#66577f","#d0adeb","#a9a2c0","#eccbff"],["#ad8050","#ebc583","#e1cc9f","#fce2a4"],["#638da5","#b4e5ef","#e7f2ef","#9aefff"],["#625183","#ceabf2","#aaa4c8","#e7b5ff"]][theme],phase=s.elapsed*12,walking=s.walking?phase:0,face=s.face||1;c.save();c.translate(s.x,s.y);oval(c,0,14,18,8,'#2d3e4655');c.scale(face,1);const bob=s.walking?Math.sin(phase*2)*1.3:0;c.translate(0,bob);legs(c,walking,'#45576b','#344154');
  // Backpack, jacket, hands, head, helmet, visor and rifle.
  rect(c,-14,-7,14,23,5,'#576b63','#273c42',2.4);rect(c,-11,-5,22,25,6,gear[0],'#21364b',2.8);
  rect(c,-10,0,20,7,2,gear[1]);rect(c,-10,10,20,5,2,'#263f57');rect(c,-3,10,6,5,1,'#f1cb73');
@@ -183,7 +183,7 @@ function enemy(c,e,s){
 }
 export function drawArena(ctx,canvas,s){
  const w=canvas.width,h=canvas.height;if(!w||!h)return;const scale=Math.min(w/810,h/490),cx=w/2,cy=h/2;let cam=camera.get(s);if(!cam){cam={x:s.x,y:s.y};camera.set(s,cam);}cam.x+=(s.x-cam.x)*.13;cam.y+=(s.y-cam.y)*.13;
- const left=cam.x-w/2/scale,top=cam.y-h/2/scale,right=cam.x+w/2/scale,bottom=cam.y+h/2/scale;const visible=(x,y,pad=30)=>x>=left-pad&&x<=right+pad&&y>=top-pad&&y<=bottom+pad;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);map(ctx,left,top,right,bottom,s.theme??0,s.stage||1);
+ const left=cam.x-w/2/scale,top=cam.y-h/2/scale,right=cam.x+w/2/scale,bottom=cam.y+h/2/scale;const visible=(x,y,pad=30)=>x>=left-pad&&x<=right+pad&&y>=top-pad&&y<=bottom+pad;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);const info=stageInfo(s.stage);canvas.dataset.chapter=String(info.number);canvas.dataset.theme=String(info.theme);map(ctx,left,top,right,bottom,info.theme,info.number);
  for(const g of s.gems){if(visible(g.x,g.y))drawGem(ctx,g);}
  for(const f of s.effects){if(!visible(f.x,f.y,f.r))continue;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1-f.life/f.max*.5),0,TAU);ctx.globalAlpha=f.life/f.max;ctx.strokeStyle=f.color;ctx.lineWidth=6;ctx.stroke();ctx.globalAlpha=1;}
  const entities=s.enemies.filter(e=>visible(e.x,e.y,e.kind==="boss"?100:45)).sort((a,b)=>a.y-b.y);let drewHero=false;for(const e of entities){if(!drewHero&&e.y>=s.y){hero(ctx,s);drewHero=true;}enemy(ctx,e,s);}if(!drewHero)hero(ctx,s);
