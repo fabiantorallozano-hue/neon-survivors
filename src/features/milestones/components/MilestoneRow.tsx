@@ -1,0 +1,1 @@
+export function MilestoneRow(props:{text:string;done:boolean}){return <div class="milestone" classList={{done:props.done}}><span class="check">{props.done?'✓':'○'}</span><span>{props.text}</span></div>;}

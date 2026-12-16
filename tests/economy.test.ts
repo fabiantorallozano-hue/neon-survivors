@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {freshState} from '../src/features/game/types.ts';
+import {machines} from '../src/features/shop/services/machines.ts';
+import {upgrades} from '../src/features/shop/services/upgrades.ts';
+import {quote,purchaseMachine,purchaseUpgrade,productionRate,clickValue,unitCost} from '../src/features/shop/services/economy.ts';
+test('exact MAX purchase with rounded prices',()=>{const m=machines[0],s={...freshState(0),energy:32};assert.deepEqual(quote(s,m,'max'),{qty:1,cost:15});const enough={...s,energy:33};assert.deepEqual(quote(enough,m,'max'),{qty:2,cost:33});const next=purchaseMachine(enough,m,'max');assert.equal(next.energy,0);assert.equal(next.machines[m.id],2);assert.equal(productionRate(next),.4);});
+test('MAX never overspends and next machine is unaffordable',()=>{const m=machines[0];for(let money=0;money<10000;money+=17){const s={...freshState(0),energy:money};const q=quote(s,m,'max');if(q.qty){assert.ok(q.cost<=money);assert.ok(q.cost+unitCost(m,q.qty)>money);}}});
+test('locked machine and unaffordable batch cannot be purchased',()=>{const s={...freshState(0),energy:10000};assert.equal(purchaseMachine(s,machines[1],1),s);const cheap={...s,energy:15};assert.equal(purchaseMachine(cheap,machines[0],10),cheap);});
+test('upgrade applies once and affects click production',()=>{const s={...freshState(0),energy:50,total:50};const next=purchaseUpgrade(s,upgrades[0]);assert.equal(next.energy,0);assert.equal(clickValue(next),2);assert.equal(purchaseUpgrade(next,upgrades[0]),next);});

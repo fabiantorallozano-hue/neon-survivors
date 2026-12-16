@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {freshState} from '../src/features/game/types.ts';
+import {advance,gain,OFFLINE_CAP} from '../src/features/game/services/simulation.ts';
+import {ascend,prestigeProgress} from '../src/features/prestige/services/prestige.ts';
+import {decodeSave} from '../src/features/persistence/services/storage.ts';
+test('simulation credits elapsed time exactly once',()=>{const s={...freshState(1000),machines:{spark:5}};const a=advance(s,6000);assert.equal(a.energy,5);const b=advance(a,6000);assert.equal(b.energy,5);assert.equal(advance(b,9000).energy,8);});
+test('offline production is capped to 8 hours',()=>{const s={...freshState(0),machines:{spark:5}};assert.equal(advance(s,86400000).energy,OFFLINE_CAP);});
+test('prestige resets run and grants permanent stars',()=>{const s={...gain(freshState(0),400000),stars:2,sound:true,machines:{spark:10},upgrades:['tap1']};assert.equal(prestigeProgress(s).reward,2);const next=ascend(s,100);assert.equal(next.stars,4);assert.equal(next.energy,0);assert.equal(next.ascensions,1);assert.equal(next.sound,true);assert.deepEqual(next.machines,{});assert.deepEqual(next.upgrades,[]);});
+test('legacy save is accepted, invalid values are sanitized and elapsed time credited',()=>{const s={...freshState(1000),energy:10,total:10,runTotal:10,machines:{spark:5,unknown:20},upgrades:['tap1','invalid']};const decoded=decodeSave(JSON.stringify(s),6000);assert.equal(decoded.earned,5);assert.equal(decoded.state.energy,15);assert.equal(decoded.state.machines.unknown,undefined);assert.deepEqual(decoded.state.upgrades,['tap1']);assert.throws(()=>decodeSave('{"energy":"bad"}',6000));});

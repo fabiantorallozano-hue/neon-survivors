@@ -1,0 +1,1 @@
+export function Tip(){return <section class="tip"><span>✧</span><p><strong>CONSEJO</strong> Produce energía, mejora tus máquinas y desbloquea nuevas tecnologías. El progreso también avanza mientras no juegas.</p></section>;}

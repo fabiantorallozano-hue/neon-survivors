@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vscode/*.sqlite*
+*.local
+
+.vscode/
+standalone/review-*.jpg
+.env
+.env.*
+!.env.example
+*.log

@@ -1,0 +1,5 @@
+import {Panel} from '../../shared/components/Panel';
+import {formatNumber as fmt} from '../../shared/utils/format';
+import {ProgressBar} from './components/ProgressBar';
+import type {PrestigeProgress} from './types';
+export function Prestige(props:{progress:PrestigeProgress;onAscend:()=>void}){return <Panel class="prestige-panel"><div class="prestige-head"><div><div class="eyebrow">EXPANSIÓN CÓSMICA</div><h2>Renacimiento estelar <span>✦</span></h2><p>Reinicia tus máquinas para obtener estrellas y un multiplicador permanente.</p></div><div class="prestige-value"><small>RECOMPENSA</small><strong>✦ {fmt(props.progress.reward)}</strong></div></div><ProgressBar percent={props.progress.percent}/><div class="prestige-footer"><span>{props.progress.reward?'Puedes obtener '+fmt(props.progress.reward)+' estrellas':'Necesitas '+fmt(props.progress.remaining)+' más de energía'}</span><button class="btn btn-purple" disabled={!props.progress.reward} onClick={props.onAscend}>Renacer ✦</button></div></Panel>;}

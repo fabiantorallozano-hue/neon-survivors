@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090c1d"><title>NEON FORGE · Incremental</title></head><body><div id="root"><section style="max-width:640px;margin:12vh auto;padding:24px;font:16px system-ui;line-height:1.6"><h1>NEON FORGE</h1><p>La nueva versión necesita iniciarse mediante Vite. Si has abierto este archivo directamente, puedes jugar a la versión anterior o exportar una partida guardada.</p><p><a href="./standalone/index.html">Jugar a NEON SURVIVORS sin instalar nada</a></p><p><a href="./legacy/index.html">Abrir versión anterior</a></p><button id="rescue-save" type="button">Exportar partida anterior</button><p id="rescue-status" role="status"></p></section></div><noscript>Activa JavaScript para jugar a NEON FORGE.</noscript><script>
+document.getElementById('rescue-save').addEventListener('click',function(){
+ const status=document.getElementById('rescue-status');
+ try{const raw=localStorage.getItem('neon-forge-save-v1');if(!raw){status.textContent='No hay una partida guardada en este origen.';return;}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='neon-forge-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Partida exportada.';}catch{status.textContent='No se pudo acceder al almacenamiento de este navegador.';}
+});
+</script><script type="module" src="/src/main.tsx"></script></body></html>

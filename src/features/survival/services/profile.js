@@ -1,0 +1,4 @@
+import { freshProfile, research } from './engine.js';
+export const PROFILE_KEY='neon-survivors-profile-v1';
+export function loadProfile(){const p=freshProfile();try{const v=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');if(!v)return p;for(const k of ['credits','best','runs'])if(Number.isFinite(v[k])&&v[k]>=0)p[k]=Math.floor(v[k]);if(Number.isSafeInteger(v.unlockedStage)&&v.unlockedStage>=1)p.unlockedStage=v.unlockedStage;if(Number.isSafeInteger(v.completedStages)&&v.completedStages>=0)p.completedStages=Math.min(v.completedStages,p.unlockedStage-1);for(const k of Object.keys(p.research))if(Number.isFinite(v.research?.[k]))p.research[k]=Math.max(0,Math.min(research.find(r=>r.id===k).max,Math.floor(v.research[k])));}catch{}return p;}
+export function saveProfile(p){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(p));return true;}catch{return false;}}

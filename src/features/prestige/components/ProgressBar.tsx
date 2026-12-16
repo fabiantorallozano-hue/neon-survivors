@@ -1,0 +1,1 @@
+export function ProgressBar(props:{percent:number}){return <div class="progressbar" role="progressbar" aria-label="Progreso de renacimiento" aria-valuemin={0} aria-valuemax={100} aria-valuenow={props.percent}><div style={{width:props.percent+'%'}}/></div>;}

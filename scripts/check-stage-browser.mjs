@@ -1,0 +1,34 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,rm,writeFile,readFile,copyFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const dir=await mkdtemp(join(tmpdir(),'neon-stage-'));
+await copyFile('standalone/index.html',join(dir,'index.html'));await copyFile('standalone/survivor.css',join(dir,'survivor.css'));
+const raw=await readFile('standalone/survivor.bundle.js','utf8'),needle='run=newRun(profile,Math.random,selectedStage);earned=0;';
+if(!raw.includes(needle))throw Error('Missing fixture insertion point');
+const fixture=needle+'if(selectedStage===1){run.elapsed=180;run.spawn=999;run.shot=999;const boss=spawnEnemy(run,true);Object.assign(boss,{x:100,y:0,speed:0,hp:1});run.bullets.push({x:100,y:0,vx:0,vy:0,life:1,damage:20});}';
+await writeFile(join(dir,'survivor.bundle.js'),raw.replace(needle,fixture));
+const chrome=spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',['--headless=new','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+join(dir,'profile'),pathToFileURL(join(dir,'index.html')).href],{stdio:['ignore','ignore','pipe']});
+const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
+try{
+ const port=await new Promise((ok,fail)=>{let buf='';const timer=setTimeout(()=>fail(Error('Chrome startup timeout')),5000);chrome.stderr.on('data',d=>{buf+=d;const m=buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/);if(m){clearTimeout(timer);ok(m[1]);}});chrome.on('error',fail);});
+ const pages=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise((ok,fail)=>{ws.onopen=ok;ws.onerror=fail;});let id=0;const pending=new Map(),errors=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);};
+ const c=(method,params={})=>new Promise((resolve,reject)=>{const i=++id;pending.set(i,{resolve,reject});ws.send(JSON.stringify({id:i,method,params}));});
+ const ev=async expression=>{const r=await c('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+ const wait=async expression=>{for(let i=0;i<50;i++){if(await ev(expression))return;await delay(100);}throw Error('Timed out: '+expression);};
+ await c('Runtime.enable');
+ await wait('!!document.querySelector("[data-action=start]")');
+ await ev('document.querySelector("[data-action=start]").click()');
+ await wait('!!document.querySelector("[data-action=endless]")');
+ const profile=await ev('JSON.parse(localStorage.getItem("neon-survivors-profile-v1"))');
+ if(profile.unlockedStage!==2||profile.credits!==30)throw Error('Unlock or bonus failed');
+ await ev('document.querySelector("[data-action=endless]").click()');await wait('document.querySelector("[data-overlay]").hidden');
+ await delay(500);if(!await ev('document.querySelector("[data-overlay]").hidden && document.querySelector("[data-boss-label]").textContent==="JEFE DERROTADO"'))throw Error('Endless did not continue');
+ await ev('document.querySelector("[data-action=pause]").click()');await wait('!!document.querySelector("[data-action=advance]")');
+ await ev('document.querySelector("[data-action=advance]").click()');await wait('document.querySelector("[data-stage-label]").textContent.includes("02") && document.querySelector("[data-overlay]").hidden');
+ const saved=await ev('JSON.parse(localStorage.getItem("neon-survivors-profile-v1"))');if(saved.credits!==33||saved.runs!==1)throw Error('Duplicate or missing reward');
+ await c('Page.reload');await wait('!!document.querySelector("[data-stage=prev]")');if(!await ev('document.querySelector(".sv-stage-select b").textContent==="Distrito industrial" && !document.querySelector("[data-stage=prev]").disabled'))throw Error('Unlocked chapter not persisted');
+ if(errors.length)throw Error(errors.join(','));
+ console.log(JSON.stringify({bossKill:'pass',endless:'pass',nextStage:'pass',savedUnlock:saved.unlockedStage,credits:saved.credits,errors}));
+}finally{ws?.close();chrome.kill();await delay(250);try{await rm(dir,{recursive:true,force:true});}catch{}}

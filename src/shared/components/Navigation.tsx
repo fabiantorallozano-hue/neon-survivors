@@ -1,0 +1,2 @@
+import {For} from 'solid-js';
+export function Navigation<T extends string>(props:{items:readonly {value:T;label:string}[];active:T;onChange:(value:T)=>void}){return <nav class="tabs" aria-label="Secciones del laboratorio"><For each={props.items}>{item=><button type="button" class="tab" classList={{active:props.active===item.value}} aria-pressed={props.active===item.value} onClick={()=>props.onChange(item.value)}>{item.label}</button>}</For></nav>;}
