@@ -16,7 +16,7 @@ try{
  const wait=async expression=>{for(let i=0;i<60;i++){if(await ev(expression))return;await delay(100);}throw Error('Timed out: '+expression);};
  const saved={credits:137,best:240,runs:6,unlockedStage:2,completedStages:1,research:{damage:3,flatDamage:2,health:1,speed:0}};
  await ev('localStorage.setItem("neon-survivors-profile-v1",'+JSON.stringify(JSON.stringify(saved))+')');
- await c('Page.reload');await wait('document.querySelector("[data-game-version]")?.textContent==="v0.8.1"');
+ await c('Page.reload');await wait('document.querySelector("[data-game-version]")?.textContent==="v0.9.0"');
  if(!await ev('document.querySelector(".sv-stage-select b").textContent==="Distrito industrial"'))throw Error('Old save did not select stage 2');
  if(!await ev('document.querySelector("script[src]").src.includes("?v=") && document.querySelector("link[rel=stylesheet]").href.includes("?v=")'))throw Error('Unversioned assets');
  const snapshot=()=>ev('(()=>{const c=document.querySelector("canvas"),ctx=c.getContext("2d"),p=ctx.getImageData(0,0,c.width,c.height).data;let city=0,industry=0;for(let i=0;i<p.length;i+=64){const hex=(p[i]<<16)|(p[i+1]<<8)|p[i+2];if([0x84928f,0x818e8b,0x899592,0x8c9995].includes(hex))city++;if([0x53565d,0x5f5a53,0x595c61,0x62605b].includes(hex))industry++;}return {stage:c.dataset.chapter,theme:c.dataset.theme,hp:Number(c.dataset.initialEnemyHp),city,industry,label:document.querySelector("[data-stage-label]").textContent,boss:document.querySelector("[data-boss-label]").textContent};})()');
@@ -26,5 +26,5 @@ try{
  await ev('document.querySelector("[data-action=start]").click()');await wait('document.querySelector("[data-overlay]").hidden && document.querySelector("canvas").dataset.chapter==="1"');await delay(350);
  const first=await snapshot();if(first.theme!=='0'||first.city<1000||first.industry>100||first.hp!==26||!first.boss.includes('MUTANTE'))throw Error('Incorrect stage 1: '+JSON.stringify(first));
  const actual=await ev('JSON.parse(localStorage.getItem("neon-survivors-profile-v1"))');if(JSON.stringify(actual)!==JSON.stringify(saved))throw Error('Save changed unexpectedly');if(errors.length)throw Error(errors.join(','));
- console.log(JSON.stringify({version:'0.8.1',stage1:first,stage2:second,oldSavePreserved:true,cacheBusting:true,errors}));
+ console.log(JSON.stringify({version:'0.9.0',stage1:first,stage2:second,oldSavePreserved:true,cacheBusting:true,errors}));
 }finally{ws?.close();chrome.kill();await delay(200);try{await rm(dir,{recursive:true,force:true});}catch{}}

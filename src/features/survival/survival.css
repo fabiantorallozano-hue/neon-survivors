@@ -12,3 +12,5 @@
 @media(max-width:600px){.sv-boss-status{left:auto;right:53px;transform:none;width:36%;padding:5px}.sv-boss-status b{font-size:10px}.sv-boss-status small{font-size:8px}.sv-stage-select{margin:4px 0 10px}.sv-stage-select b{font-size:15px}}
 
 .sv-stage-intel{display:grid;gap:4px;margin:-5px 0 12px;color:#496253;font-size:11px;line-height:1.35}.sv-stage-detail{margin-top:4px}.sv-boss-status{border-color:var(--stage-accent,#c5d2af80)}.sv-stage-select{border-left:4px solid var(--stage-accent,#79c8bb)}.sv-boss-status small{white-space:normal;overflow-wrap:anywhere}
+
+.sv-hud .sv-next-reward{color:#ffe1a0;letter-spacing:0;font-size:10px;margin-top:3px}.sv-wave-toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#263f37f5;color:#ffe1a0;border:2px solid #e6c77e;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:900;text-align:center;pointer-events:none;z-index:2;box-shadow:0 3px 12px #142b3077;max-width:90%;width:max-content}@media(max-width:600px){.sv-hud .sv-next-reward{font-size:8px;max-width:125px}.sv-wave-toast{font-size:10px;bottom:15px;padding:8px 10px}}

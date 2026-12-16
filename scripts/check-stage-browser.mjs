@@ -7,7 +7,7 @@ const dir=await mkdtemp(join(tmpdir(),'neon-stage-'));
 await copyFile('standalone/index.html',join(dir,'index.html'));await copyFile('standalone/survivor.css',join(dir,'survivor.css'));
 const raw=await readFile('standalone/survivor.bundle.js','utf8'),needle='run=newRun(profile,Math.random,selectedStage);earned=0;';
 if(!raw.includes(needle))throw Error('Missing fixture insertion point');
-const fixture=needle+'if(selectedStage===1){run.elapsed=180;run.spawn=999;run.shot=999;const boss=spawnEnemy(run,true);Object.assign(boss,{x:100,y:0,speed:0,hp:1});run.bullets.push({x:100,y:0,vx:0,vy:0,life:1,damage:20});}';
+const fixture=needle+'if(selectedStage===1){run.elapsed=199.8;run.spawn=999;run.shot=999;const boss=spawnEnemy(run,true);Object.assign(boss,{x:100,y:0,speed:0,hp:1});run.bullets.push({x:100,y:0,vx:0,vy:0,life:1,damage:20});}';
 await writeFile(join(dir,'survivor.bundle.js'),raw.replace(needle,fixture));
 const chrome=spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',['--headless=new','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+join(dir,'profile'),pathToFileURL(join(dir,'index.html')).href],{stdio:['ignore','ignore','pipe']});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
@@ -22,13 +22,15 @@ try{
  await ev('document.querySelector("[data-action=start]").click()');
  await wait('!!document.querySelector("[data-action=endless]")');
  const profile=await ev('JSON.parse(localStorage.getItem("neon-survivors-profile-v1"))');
- if(profile.unlockedStage!==2||profile.credits!==30)throw Error('Unlock or bonus failed');
+ if(profile.unlockedStage!==2||profile.credits!==255)throw Error('Unlock or bonus failed');
  await ev('document.querySelector("[data-action=endless]").click()');await wait('document.querySelector("[data-overlay]").hidden');
  await delay(500);if(!await ev('document.querySelector("[data-overlay]").hidden && document.querySelector("[data-boss-label]").textContent==="JEFE DERROTADO"'))throw Error('Endless did not continue');
+ await wait('JSON.parse(localStorage.getItem("neon-survivors-profile-v1")).credits===305');
+ if(!await ev('document.querySelector("[data-credits]").textContent==="305" && document.querySelector("[data-wave-toast]").textContent.includes("+50")'))throw Error('Endless wave payout missing from HUD');
  await ev('document.querySelector("[data-action=pause]").click()');await wait('!!document.querySelector("[data-action=advance]")');
  await ev('document.querySelector("[data-action=advance]").click()');await wait('document.querySelector("[data-stage-label]").textContent.includes("02") && document.querySelector("[data-overlay]").hidden');
- const saved=await ev('JSON.parse(localStorage.getItem("neon-survivors-profile-v1"))');if(saved.credits!==33||saved.runs!==1)throw Error('Duplicate or missing reward');
+ const saved=await ev('JSON.parse(localStorage.getItem("neon-survivors-profile-v1"))');if(saved.credits!==308||saved.runs!==1)throw Error('Duplicate or missing reward');
  await c('Page.reload');await wait('!!document.querySelector("[data-stage=prev]")');if(!await ev('document.querySelector(".sv-stage-select b").textContent==="Distrito industrial" && !document.querySelector("[data-stage=prev]").disabled'))throw Error('Unlocked chapter not persisted');
  if(errors.length)throw Error(errors.join(','));
- console.log(JSON.stringify({bossKill:'pass',endless:'pass',nextStage:'pass',savedUnlock:saved.unlockedStage,credits:saved.credits,errors}));
+ console.log(JSON.stringify({bossKill:'pass',endless:'pass',wavePayout:'pass',nextStage:'pass',savedUnlock:saved.unlockedStage,credits:saved.credits,errors}));
 }finally{ws?.close();chrome.kill();await delay(250);try{await rm(dir,{recursive:true,force:true});}catch{}}

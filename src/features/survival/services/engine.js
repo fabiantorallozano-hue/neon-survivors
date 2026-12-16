@@ -1,4 +1,4 @@
-export const GAME_VERSION='0.8.1';
+export const GAME_VERSION='0.9.0';
 export const skills = [
  {id:'power',name:'Pulso de plasma',icon:'✦',desc:'+35% de daño del disparo',max:5},
  {id:'rapid',name:'Sobrecarga',icon:'ϟ',desc:'Dispara un 22% más rápido',max:5},
@@ -37,9 +37,18 @@ export function stageInfo(stage=1){
 }
 export function enemyHealthScale(stage,elapsed){return stageInfo(stage).healthScale*(1+Math.max(0,elapsed)/75+Math.floor(Math.max(0,elapsed)/90)*.25);}
 export function availableSkills(s){return skills.filter(k=>skillLevel(s,k.id)<k.max);}
-export function newRun(p,random=Math.random,stage=1){const info=stageInfo(stage);const hp=100+12*p.research.health;return {stage:info.number,theme:info.theme,bossSpawned:false,bossDefeated:false,completionOffered:false,completionRecorded:false,x:0,y:0,hp,maxHp:hp,elapsed:0,level:1,xp:0,nextXp:5,kills:0,credits:0,mode:'playing',enemies:[],bullets:[],gems:[],effects:[],damageTexts:[],skills:{},choices:[],shot:0,spawn:0,nova:0,bossAt:info.bossAt,random,baseDamage:startingDamage(p),baseSpeed:225*(1+.04*p.research.speed),hurt:0,finished:false};}
+export function newRun(p,random=Math.random,stage=1){const info=stageInfo(stage);const hp=100+12*p.research.health;return {stage:info.number,theme:info.theme,bossSpawned:false,bossDefeated:false,completionOffered:false,completionRecorded:false,x:0,y:0,hp,maxHp:hp,elapsed:0,level:1,xp:0,nextXp:5,kills:0,credits:0,completedWaves:0,paidWaves:0,waveCredits:0,mode:'playing',enemies:[],bullets:[],gems:[],effects:[],damageTexts:[],skills:{},choices:[],shot:0,spawn:0,nova:0,bossAt:info.bossAt,random,baseDamage:startingDamage(p),baseSpeed:225*(1+.04*p.research.speed),hurt:0,finished:false};}
 export const skillLevel=(s,id)=>s.skills[id]||0;
-export const wave=s=>1+Math.floor(s.elapsed/20);
+export const WAVE_SECONDS=20;
+export const wave=s=>1+Math.floor((s.elapsed+1e-8)/WAVE_SECONDS);
+export function waveReward(stage,round){return Math.max(0,Math.floor(round))*(5+2*(Math.max(1,Math.floor(stage)||1)-1));}
+// Reward only survived waves. Pay once, directly into the persistent wallet.
+export function claimWaveRewards(s,p){
+ const from=s.paidWaves||0,to=s.completedWaves||0;
+ if(to<=from)return 0;
+ const earned=waveReward(s.stage,1)*(to-from)*(to+from+1)/2;
+ s.paidWaves=to;s.waveCredits=(s.waveCredits||0)+earned;p.credits+=earned;return earned;
+}
 export function levelUp(s){if(s.mode!=='playing'||s.xp<s.nextXp)return false;s.xp-=s.nextXp;s.level++;s.nextXp=Math.floor(5+s.level*2.7);const pool=availableSkills(s);for(let i=pool.length-1;i>0;i--){const j=Math.floor(s.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}s.choices=pool.slice(0,3);if(s.choices.length){s.mode='choice';}else{s.hp=Math.min(s.maxHp,s.hp+15);}return true;}
 export function choose(s,id){if(s.mode!=='choice'||!s.choices.some(k=>k.id===id&&skillLevel(s,id)<k.max))return false;s.skills[id]=skillLevel(s,id)+1;if(id==='vital'){s.maxHp+=25;s.hp=Math.min(s.maxHp,s.hp+35);}s.choices=[];s.mode='playing';levelUp(s);return true;}
 export function spawnEnemy(s,boss=false){if(boss&&s.bossSpawned)return null;if(boss)s.bossSpawned=true;const info=stageInfo(s.stage);const a=s.random()*Math.PI*2,dist=340+s.random()*140;const kind=boss?'boss':s.elapsed>35&&s.random()<.23?'tank':s.elapsed>15&&s.random()<.28?'fast':'grunt';const scale=boss?info.healthScale*1.75:enemyHealthScale(s.stage,s.elapsed);const stats={grunt:[26,65,13,9,1],fast:[19,110,10,7,1],tank:[85,43,20,15,3],boss:[1250,50,37,23,15]}[kind];const role=({grunt:0,fast:1,tank:2,boss:3})[kind];const e={theme:info.theme,chapter:info.number,name:boss?info.boss:info.enemies[role],x:s.x+Math.cos(a)*dist,y:s.y+Math.sin(a)*dist,hp:stats[0]*scale,maxHp:stats[0]*scale,speed:stats[1]*info.speed[role]*(1+Math.min(.5,s.elapsed/600)),r:stats[2],damage:Math.ceil(stats[3]*info.damageScale*(boss?1:1+Math.min(2,s.elapsed/600))),xp:stats[4],kind,flash:0,orbitHit:0};s.enemies.push(e);return e;}
@@ -97,7 +106,7 @@ export function step(s,dt,input={x:0,y:0}){if(s.mode!=='playing')return;dt=Math.
  const grid=s.bullets.length?buildGrid(s.enemies):null;
  for(const b of s.bullets){const oldX=b.x,oldY=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0)continue;bulletCollisions(s,b,grid,oldX,oldY);}
  s.bullets=s.bullets.filter(b=>b.life>0);s.enemies=s.enemies.filter(e=>e.hp>0);const magnet=65+skillLevel(s,'magnet')*35;for(const g of s.gems){const dx=s.x-g.x,dy=s.y-g.y,d2=dx*dx+dy*dy;if(d2<magnet*magnet){const d=Math.sqrt(d2);const move=Math.min(d,340*dt);if(d>0){g.x+=dx/d*move;g.y+=dy/d*move;}if(d<18+move){s.xp+=g.xp;g.xp=0;}}}s.gems=s.gems.filter(g=>g.xp>0);s.effects=s.effects.filter(e=>(e.life-=dt)>0);s.damageTexts=s.damageTexts.filter(e=>(e.life-=dt)>0);
- if(s.hp<=0){s.mode='dead';return;}if(s.bossDefeated&&!s.completionOffered){s.completionOffered=true;s.mode='stageClear';return;}levelUp(s);}
+ if(s.hp<=0){s.mode='dead';return;}s.completedWaves=Math.max(s.completedWaves||0,wave(s)-1);if(s.bossDefeated&&!s.completionOffered){s.completionOffered=true;s.mode='stageClear';return;}levelUp(s);}
 export function recordCompletion(s,p){
  if(!s.bossDefeated||s.completionRecorded)return 0;
  s.completionRecorded=true;const stage=s.stage||1,bonus=stageInfo(stage).reward;
@@ -106,6 +115,6 @@ export function recordCompletion(s,p){
 export function continueSurvival(s){if(s.mode!=='stageClear'||!s.bossDefeated)return false;s.mode='playing';levelUp(s);return true;}
 export function finishRun(s,p){
  if(s.finished||!(s.mode==='dead'||s.mode==='won'&&s.bossDefeated))return 0;
- s.finished=true;const bonus=recordCompletion(s,p),earned=Math.floor(s.credits/4);p.credits+=earned;p.runs++;p.best=Math.max(p.best,Math.floor(s.elapsed));return earned+bonus;
+ s.finished=true;const waveBonus=claimWaveRewards(s,p),bonus=recordCompletion(s,p),earned=Math.floor(s.credits/4);p.credits+=earned;p.runs++;p.best=Math.max(p.best,Math.floor(s.elapsed));return earned+bonus+waveBonus;
 }
 export function advanceStage(s,p){if(!s.bossDefeated||s.finished||!['stageClear','paused'].includes(s.mode))return null;s.mode='won';finishRun(s,p);return s.stage+1;}

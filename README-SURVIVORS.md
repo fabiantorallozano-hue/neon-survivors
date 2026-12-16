@@ -23,3 +23,6 @@ Ocho biomas diseñados: ciudad, industria, laboratorio, cuarentena fúngica, for
 
 ## Actualización 0.8.1 — actualización de recursos y guardados existentes
 El HTML standalone usa identificadores SHA-256 de contenido en las URLs del JavaScript y CSS. La versión aparece en la cabecera. El render obtiene la temática del capítulo activo y dibuja inmediatamente al iniciar; el almacenamiento conserva la misma clave. scripts/check-saved-chapter.mjs comprueba en Chrome el inicio de ambos capítulos con un perfil anterior, los colores reales del suelo, la vida inicial (26 y 41,6), el jefe correcto y la conservación exacta del perfil. Si el HTML mismo está desactualizado, recargar la página sin caché; no borrar datos del sitio. El alojamiento externo no se ha verificado.
+
+## Actualización 0.9.0 — recompensas de oleada
+Cada oleada de 20 segundos sobrevivida concede créditos directamente al perfil persistente: ronda × (5 + 2 × (capítulo - 1)). Las recompensas continúan tras derrotar al jefe, se reinician al comenzar una nueva misión y no se duplican al pausar, morir o avanzar. Se conserva la recompensa por jefe y eliminaciones. El HUD muestra la siguiente recompensa, cuenta atrás y créditos acumulados por oleadas. 32 pruebas unitarias y regresiones en Chrome con guardado anterior y pago de oleada tras el jefe.
