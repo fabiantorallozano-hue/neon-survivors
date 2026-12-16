@@ -10,3 +10,5 @@
 .sv-boss-status small{display:block;font-size:9px;font-weight:800;letter-spacing:.7px;color:#e2c99e}.sv-boss-status b{display:block;font-size:12px;margin:2px 0;font-variant-numeric:tabular-nums}.sv-boss-status i{display:block;height:7px;background:#182e2d;border-radius:5px;overflow:hidden}.sv-boss-status i span{display:block;height:100%;background:#e58066;width:100%}
 .sv-complete .sv-tag{color:#567666}.sv-complete .sv-reward{color:#437d61}.sv-research:empty{display:none}
 @media(max-width:600px){.sv-boss-status{left:auto;right:53px;transform:none;width:36%;padding:5px}.sv-boss-status b{font-size:10px}.sv-boss-status small{font-size:8px}.sv-stage-select{margin:4px 0 10px}.sv-stage-select b{font-size:15px}}
+
+.sv-stage-intel{display:grid;gap:4px;margin:-5px 0 12px;color:#496253;font-size:11px;line-height:1.35}.sv-stage-detail{margin-top:4px}.sv-boss-status{border-color:var(--stage-accent,#c5d2af80)}.sv-stage-select{border-left:4px solid var(--stage-accent,#79c8bb)}.sv-boss-status small{white-space:normal;overflow-wrap:anywhere}
